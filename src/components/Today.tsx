@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, Sunrise, Undo2 } from 'lucide-react'
+import { BatteryLow, Check, ChevronDown, Sunrise, Undo2 } from 'lucide-react'
 import type { Store } from '../store/useTasks'
 import type { Task } from '../types'
 import { dayKey } from '../utils'
@@ -34,14 +34,18 @@ function Item({ t, s }: { t: Task; s: Store }) {
 
 export function Today({ s, toReview }: { s: Store; toReview: () => void }) {
   const today = dayKey()
-  const active = s.tasks.filter(t => t.status === 'today' && (t.day ?? today) <= today)
+  const [tired, setTired] = useState(false)
+  const all = s.tasks.filter(t => t.status === 'today' && (t.day ?? today) <= today)
+  const active = tired ? all.filter(t => t.low || t.time === '15 мин') : all
   const done = s.tasks.filter(t => t.status === 'done' && t.day === today)
   return <>
+    <button className="btn mb-4" aria-pressed={tired} onClick={() => setTired(!tired)}><BatteryLow size={16} />{tired ? 'Показать все дела' : 'Нет сил'}</button>
+    {tired && all.length > active.length && <p className="mb-3 text-sm text-muted">Сложное скрыто. Оно подождёт.</p>}
     <ul className="space-y-3"><AnimatePresence mode="popLayout">
       {active.slice(0, 3).map(t => <Item key={t.id} t={t} s={s} />)}
     </AnimatePresence></ul>
     {active.length > 3 && <p className="mt-3 text-sm text-muted">Ещё {active.length - 3} подождут своей очереди.</p>}
-    {!active.length && <div className="py-8 text-center">
+    {!all.length && <div className="py-8 text-center">
       <p className="mb-4 text-muted">{done.length ? 'На сегодня всё. Можно отдыхать.' : 'Фокус пуст. Выбери до трёх дел.'}</p>
       <button className="btn" onClick={toReview}><Sunrise size={16} />Разобрать записи</button>
     </div>}

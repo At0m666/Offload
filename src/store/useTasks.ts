@@ -21,7 +21,7 @@ export function useTasks() {
   }, [tasks])
   return {
     tasks, failed, replace: setTasks,
-    add: (title: string) => setTasks(t => [{ id: uid(), title, status: 'inbox', note: '' }, ...t]),
+    add: (title: string, extra: Partial<Task> = {}) => setTasks(t => [{ id: uid(), title, status: 'inbox', note: '', ...extra }, ...t]),
     update: (id: string, patch: Partial<Task>) => setTasks(t => t.map(x => x.id === id ? { ...x, ...patch } : x)),
     remove: (id: string) => setTasks(t => t.filter(x => x.id !== id)),
   }
