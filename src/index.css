@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@theme { --color-bg:#111318; --color-card:#191C24; --color-ink:#E4E6EB; --color-muted:#8B92A5; --color-accent:#9BA8E8; --color-sage:#9DBFA8; }
+:root { color-scheme: dark; }
+body { background: var(--color-bg); color: var(--color-ink); font-family: system-ui, Roboto, sans-serif; }
+@utility btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; border-radius:.75rem; padding:.5rem .9rem; background:#9ba8e826; cursor:pointer; &:disabled { opacity:.35; cursor:default; } }
+@utility field { width:100%; resize:none; border-radius:1rem; border:1px solid #ffffff14; background:var(--color-card); padding:.9rem; outline:none; &:focus { border-color:var(--color-accent); } }

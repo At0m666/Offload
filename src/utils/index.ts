@@ -1,0 +1,6 @@
+import type { Task } from '../types'
+export const dayKey = (shift = 0) => { const d = new Date(); d.setDate(d.getDate() + shift); return d.toLocaleDateString('sv') }
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+export const isTask = (t: any): t is Task =>
+  !!t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.note === 'string' &&
+  ['inbox', 'today', 'later', 'done'].includes(t.status)
