@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react'
 import type { Store } from '../store/useTasks'
 import type { Task } from '../types'
 import { dayKey } from '../utils'
+import { shrink } from '../utils/image'
 import { Card } from './Card'
 
 export const statusName = (t: Task) => t.status === 'done' ? 'Готово' : t.status === 'today' ? 'В работе' : 'Идея'
@@ -43,7 +44,16 @@ export function Idea({ t, s }: { t: Task; s: Store }) {
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!t.low} onChange={e => set({ low: e.target.checked })} />Мало сил хватит</label>
       </div>
       <textarea aria-label="Черновик промпта" placeholder="Черновик промпта" rows={4} className="field" value={t.prompt ?? ''} onChange={e => set({ prompt: e.target.value })} />
+      <label className="block text-sm text-muted">Напомнить
+        <input type="datetime-local" className="field" value={t.remind ?? ''} onChange={e => set({ remind: e.target.value || undefined })} /></label>
+      {t.shot && <img src={t.shot} alt="Референс" className="max-w-full rounded-xl" />}
       <div className="flex flex-wrap gap-2">
+        <label className="btn">{t.shot ? 'Заменить снимок' : 'Прикрепить снимок'}
+          <input type="file" accept="image/*" hidden onChange={async e => {
+            const file = e.target.files?.[0]; e.target.value = ''
+            if (file) try { set({ shot: await shrink(file) }) } catch { alert('Не получилось открыть картинку. Выбери JPG или PNG.') }
+          }} /></label>
+        {t.shot && <button className="btn" onClick={() => set({ shot: undefined })}>Убрать снимок</button>}
         {t.prompt && <button className="btn" onClick={copy}><Copy size={16} />{msg || 'Копировать промпт'}</button>}
         {t.status !== 'today' && <button className="btn" disabled={full} onClick={() => set({ status: 'today', day: today })}>{full ? 'В фокусе уже три' : 'В фокус'}</button>}
         {t.status !== 'done' && <button className="btn" onClick={() => set({ status: 'done', day: today })}>Готово</button>}

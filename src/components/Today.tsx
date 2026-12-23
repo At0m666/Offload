@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { BatteryLow, Check, ChevronDown, Sunrise, Undo2 } from 'lucide-react'
+import { AnimatePresence, motion, Reorder, useDragControls } from 'framer-motion'
+import { BatteryLow, Check, ChevronDown, GripVertical, Sunrise, Undo2 } from 'lucide-react'
 import type { Store } from '../store/useTasks'
 import type { Task } from '../types'
 import { dayKey } from '../utils'
@@ -32,18 +32,31 @@ function Item({ t, s }: { t: Task; s: Store }) {
   </Card>
 }
 
+function Draggable({ t, s }: { t: Task; s: Store }) {
+  const drag = useDragControls()
+  return <Reorder.Item value={t.id} dragListener={false} dragControls={drag} className="flex items-center gap-1">
+    <button aria-label="Перетащить" className="cursor-grab touch-none py-3 text-muted" onPointerDown={e => drag.start(e)}><GripVertical size={18} /></button>
+    <ul className="min-w-0 flex-1"><Item t={t} s={s} /></ul>
+  </Reorder.Item>
+}
+
 export function Today({ s, toReview }: { s: Store; toReview: () => void }) {
   const today = dayKey()
   const [tired, setTired] = useState(false)
   const all = s.tasks.filter(t => t.status === 'today' && (t.day ?? today) <= today)
   const active = tired ? all.filter(t => t.low || t.time === '15 мин') : all
   const done = s.tasks.filter(t => t.status === 'done' && t.day === today)
+  const reorder = (ids: string[]) => s.replace(list => {
+    const next = ids.map(id => list.find(t => t.id === id)!)
+    let i = 0
+    return list.map(t => ids.includes(t.id) ? next[i++] : t)
+  })
   return <>
     <button className="btn mb-4" aria-pressed={tired} onClick={() => setTired(!tired)}><BatteryLow size={16} />{tired ? 'Показать все дела' : 'Нет сил'}</button>
     {tired && all.length > active.length && <p className="mb-3 text-sm text-muted">Сложное скрыто. Оно подождёт.</p>}
-    <ul className="space-y-3"><AnimatePresence mode="popLayout">
-      {active.slice(0, 3).map(t => <Item key={t.id} t={t} s={s} />)}
-    </AnimatePresence></ul>
+    <Reorder.Group axis="y" values={active.slice(0, 3).map(t => t.id)} onReorder={reorder} className="space-y-3">
+      {active.slice(0, 3).map(t => <Draggable key={t.id} t={t} s={s} />)}
+    </Reorder.Group>
     {active.length > 3 && <p className="mt-3 text-sm text-muted">Ещё {active.length - 3} подождут своей очереди.</p>}
     {!all.length && <div className="py-8 text-center">
       <p className="mb-4 text-muted">{done.length ? 'На сегодня всё. Можно отдыхать.' : 'Фокус пуст. Выбери до трёх дел.'}</p>

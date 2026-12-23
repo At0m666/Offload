@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Task } from '../types'
 import { dayKey, isTask, uid } from '../utils'
 const KEY = 'offload.v1'
-const demo = (): Task[] => [
+export const demo = (): Task[] => [
   { id: uid(), title: 'Открой меня: запиши, где остановился', status: 'today', day: dayKey(), note: '' },
   { id: uid(), title: 'Идея: тёмная обложка для портфолио', status: 'inbox', note: '' },
 ]
