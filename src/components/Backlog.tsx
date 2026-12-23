@@ -20,7 +20,7 @@ export function Backlog({ s }: { s: Store }) {
       <Select label="Время" value={f.time} options={TIMES} onChange={time => setF({ ...f, time })} />
       <Select label="Силы" value={f.energy} options={['Мало сил', 'Обычные']} onChange={energy => setF({ ...f, energy })} />
     </div>
-    <ul className="space-y-2">{list.map(t => <Idea key={t.id} t={t} s={s} />)}</ul>
+    <ul className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{list.map(t => <Idea key={t.id} t={t} s={s} />)}</ul>
     {!list.length && <p className="text-muted">Ничего не найдено. Сними фильтры или добавь задачу.</p>}
   </>
 }

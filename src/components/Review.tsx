@@ -24,9 +24,9 @@ export function Review({ s }: { s: Store }) {
   const later = s.tasks.filter(t => t.status === 'later')
   return <>
     <p className="mb-4 text-muted">{full ? 'В фокусе уже три дела, этого достаточно.' : `В фокусе ${count} из 3.`}</p>
-    <ul className="space-y-3"><AnimatePresence mode="popLayout">{inbox.map(row)}</AnimatePresence></ul>
+    <ul className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3"><AnimatePresence mode="popLayout">{inbox.map(row)}</AnimatePresence></ul>
     {!inbox.length && <p className="text-muted">Неразобранного нет.</p>}
     {later.length > 0 && <details className="mt-6"><summary className="cursor-pointer text-muted">Отложено: {later.length}</summary>
-      <ul className="mt-3 space-y-3">{later.map(row)}</ul></details>}
+      <ul className="mt-3 grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{later.map(row)}</ul></details>}
   </>
 }

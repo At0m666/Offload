@@ -23,8 +23,8 @@ export function Projects({ s }: { s: Store }) {
     <input className="field mb-2" placeholder="Новый проект (если нужен)" value={name} onChange={e => setName(e.target.value)} />
     <input className="field" placeholder={project ? `Идея для «${project}»` : 'Сначала назови проект'} value={title} onChange={e => setTitle(e.target.value)} onKeyDown={enter} />
     <button className="btn mt-2 w-full" disabled={!title.trim() || !project} onClick={add}>Добавить идею</button>
-    <ul className="mt-4 space-y-2">{items.filter(t => t.status !== 'done').map(t => <Idea key={t.id} t={t} s={s} />)}</ul>
+    <ul className="mt-4 grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{items.filter(t => t.status !== 'done').map(t => <Idea key={t.id} t={t} s={s} />)}</ul>
     {done.length > 0 && <details className="mt-6"><summary className="cursor-pointer text-muted">Что уже сделано: {done.length}</summary>
-      <ul className="mt-3 space-y-2">{done.map(t => <Idea key={t.id} t={t} s={s} />)}</ul></details>}
+      <ul className="mt-3 grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">{done.map(t => <Idea key={t.id} t={t} s={s} />)}</ul></details>}
   </>
 }

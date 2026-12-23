@@ -17,16 +17,23 @@ export default function App() {
   const r = useRoutine()
   const [tab, setTab] = useState<Tab>('today')
   return <MotionConfig reducedMotion="user">
-    <main className="mx-auto max-w-xl px-4 pb-32 pt-8">
+    <div className="md:pl-56">
+    <main className={`mx-auto px-4 pb-32 pt-6 md:px-8 md:pb-10 md:pt-10 ${tab === 'dump' ? 'max-w-3xl' : 'max-w-7xl'}`}>
       <h1 className="mb-6 text-2xl font-semibold">{tabs[tab]}</h1>
       {s.failed && <p role="alert" className="mb-4 rounded-2xl bg-card p-4">Не удалось сохранить: память браузера заполнена или закрыта. Сделай экспорт.</p>}
       <Reminders s={s} />
-      {tab === 'today' ? <><Anchors r={r} /><Today s={s} toReview={() => setTab('review')} /><Checklists r={r} /></> : tab === 'dump' ? <Dump s={s} /> : tab === 'review' ? <Review s={s} /> : tab === 'projects' ? <Projects s={s} /> : <Backlog s={s} />}
+      {tab === 'today' ? <div className="grid items-start gap-x-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="lg:col-start-2 lg:row-start-1"><Anchors r={r} /></div>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"><Today s={s} toReview={() => setTab('review')} /></div>
+        <div className="lg:col-start-2 lg:[&>section]:mt-0"><Checklists r={r} /></div>
+      </div> : tab === 'dump' ? <Dump s={s} /> : tab === 'review' ? <Review s={s} /> : tab === 'projects' ? <Projects s={s} /> : <Backlog s={s} />}
       <Backup s={s} r={r} />
     </main>
-    <nav className="fixed inset-x-0 bottom-0 border-t border-white/5 bg-bg/95 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-xl">{(Object.keys(tabs) as Tab[]).map(k =>
-        <button key={k} onClick={() => setTab(k)} className={`relative flex-1 py-3 text-xs sm:text-base ${tab === k ? '' : 'text-muted'}`}>
+    </div>
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-white/5 bg-bg/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:right-auto md:top-0 md:w-56 md:border-r md:border-t-0 md:p-4">
+      <p className="mb-6 hidden px-3 text-xl font-semibold md:block">Offload</p>
+      <div className="mx-auto flex max-w-xl md:flex-col md:gap-1">{(Object.keys(tabs) as Tab[]).map(k =>
+        <button key={k} onClick={() => setTab(k)} className={`relative min-w-0 flex-1 cursor-pointer py-3 text-xs sm:text-base md:flex-none md:px-3 md:text-left ${tab === k ? '' : 'text-muted'}`}>
           {tab === k && <motion.span layoutId="tab" className="absolute inset-0 rounded-2xl bg-accent/15" />}
           <span className="relative">{tabs[k]}</span></button>)}
       </div>

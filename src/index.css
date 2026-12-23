@@ -4,3 +4,8 @@
 body { background: var(--color-bg); color: var(--color-ink); font-family: system-ui, Roboto, sans-serif; }
 @utility btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; border-radius:.75rem; padding:.5rem .9rem; background:#9ba8e826; cursor:pointer; &:disabled { opacity:.35; cursor:default; } }
 @utility field { width:100%; resize:none; border-radius:1rem; border:1px solid #ffffff14; background:var(--color-card); padding:.9rem; outline:none; &:focus { border-color:var(--color-accent); } }
+html { -webkit-tap-highlight-color: transparent; }
+input, textarea, select { font-size: max(1rem, 16px); }
+input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--color-sage); }
+/* пальцем попасть проще */
+@media (pointer: coarse) { button, select, summary, label:has(input) { min-height: 2.75rem; } summary { line-height: 2.75rem; } }
