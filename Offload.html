@@ -1,0 +1,2025 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Offload</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23111318'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='%239BA8E8' stroke-width='7'/%3E%3Ccircle cx='69' cy='27' r='7' fill='%239DBFA8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111318;
+    --card: #191C24;
+    --card-2: #202430;
+    --ink: #E4E6EB;
+    --muted: #8B92A5;
+    --accent: #9BA8E8;
+    --accent-soft: rgba(155, 168, 232, 0.15);
+    --sage: #9DBFA8;
+    --sage-soft: rgba(157, 191, 168, 0.15);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.11);
+    --danger: #D98A8A;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  button, input, textarea, select {
+    font: inherit;
+    color: inherit;
+  }
+  input, textarea, select {
+    font-size: max(1rem, 16px);
+  }
+  input[type="checkbox"] {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--sage);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.75rem;
+    border: none;
+    padding: 0.55rem 0.9rem;
+    background: var(--accent-soft);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+    font-size: 0.92rem;
+    line-height: 1.25;
+    max-width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .btn svg { flex-shrink: 0; }
+  .btn > span { min-width: 0; }
+  .btn:hover:not(:disabled) { background: rgba(155, 168, 232, 0.24); }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .btn-primary {
+    background: var(--accent);
+    color: #111318;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) { background: #ABB7F0; }
+  .btn-sage {
+    background: var(--sage-soft);
+    color: var(--sage);
+  }
+  .btn-sage:hover:not(:disabled) { background: rgba(157, 191, 168, 0.24); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 0.35rem 0.5rem;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(255,255,255,0.05);
+    color: var(--ink);
+  }
+  .btn-active {
+    box-shadow: inset 0 0 0 1px var(--accent);
+    background: rgba(155, 168, 232, 0.22);
+  }
+  .btn-full { width: 100%; }
+
+  .field {
+    width: 100%;
+    resize: none;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--card);
+    padding: 0.85rem 0.95rem;
+    outline: none;
+    transition: border-color 0.18s ease;
+  }
+  .field:focus { border-color: var(--accent); }
+  .field::placeholder { color: rgba(139, 146, 165, 0.72); }
+
+  .select {
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0.55rem 0.65rem;
+    font-size: 0.88rem;
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+  }
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  @media (min-width: 640px) {
+    .filters-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .filters-grid .select { width: auto; }
+  }
+  .select:focus { border-color: var(--accent); }
+
+  .card {
+    min-width: 0;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 1rem;
+    transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+    animation: fadeUp 0.22s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Layout */
+  .shell { min-height: 100dvh; }
+  .main {
+    margin: 0 auto;
+    padding: 1.5rem 1rem calc(6.2rem + env(safe-area-inset-bottom));
+    max-width: 80rem;
+  }
+  .main.narrow { max-width: 48rem; }
+  .page-title {
+    margin: 0 0 1.4rem;
+    font-size: 1.65rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    border-top: 1px solid var(--border);
+    background: rgba(17, 19, 24, 0.94);
+    backdrop-filter: blur(12px);
+    padding: 0.4rem 0.35rem max(0.45rem, env(safe-area-inset-bottom));
+  }
+  .nav-brand {
+    display: none;
+    margin: 0 0 1.5rem;
+    padding: 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .nav-list {
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-width: 36rem;
+    gap: 0.1rem;
+  }
+  .nav-btn {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.45rem 0.08rem;
+    border-radius: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.22rem;
+    font-size: 0.64rem;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    transition: color 0.18s ease, background 0.2s ease;
+  }
+  .nav-btn span.label {
+    display: block;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+  @media (max-width: 380px) {
+    .nav-btn { font-size: 0.58rem; gap: 0.18rem; padding: 0.42rem 0.05rem; }
+    .nav-btn svg { width: 17px; height: 17px; }
+  }
+  .nav-btn.active {
+    color: var(--ink);
+    background: var(--accent-soft);
+  }
+  .nav-btn:hover:not(.active) { color: var(--ink); }
+
+  @media (min-width: 768px) {
+    .shell { padding-left: 14rem; }
+    .main { padding: 2.5rem 2rem 2.5rem; }
+    .nav {
+      right: auto;
+      top: 0;
+      bottom: 0;
+      width: 14rem;
+      border-top: none;
+      border-right: 1px solid var(--border);
+      padding: 1.4rem 0.9rem;
+    }
+    .nav-brand { display: flex; }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      max-width: none;
+    }
+    .nav-btn {
+      flex: none;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 0.7rem;
+      padding: 0.72rem 0.85rem;
+      font-size: 0.95rem;
+      letter-spacing: normal;
+      border-radius: 0.9rem;
+    }
+    .nav-btn span.label {
+      text-align: left;
+      width: auto;
+    }
+  }
+
+  /* Grids & utility */
+  .muted { color: var(--muted); }
+  .small { font-size: 0.875rem; }
+  .xs { font-size: 0.75rem; }
+  .row { display: flex; align-items: center; gap: 0.5rem; }
+  .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .row-start { display: flex; align-items: flex-start; gap: 0.75rem; }
+  .spacer { flex: 1; }
+  .ml-auto { margin-left: auto; }
+  .stack > * + * { margin-top: 0.75rem; }
+  .stack-sm > * + * { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 0.5rem; }
+  .mt-3 { margin-top: 0.75rem; }
+  .mt-4 { margin-top: 1rem; }
+  .mt-6 { margin-top: 1.5rem; }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .mb-3 { margin-bottom: 0.75rem; }
+  .mb-4 { margin-bottom: 1rem; }
+  .break { word-break: break-word; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .strike { text-decoration: line-through; color: var(--muted); }
+
+  .today-grid {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .today-grid {
+      grid-template-columns: minmax(0, 1fr) 23rem;
+      column-gap: 2rem;
+    }
+    .today-side { grid-column: 2; }
+    .today-main { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+  }
+
+  .cards-grid {
+    display: grid;
+    gap: 0.75rem;
+    align-items: start;
+  }
+  @media (min-width: 768px) {
+    .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1400px) {
+    .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  /* Today task item */
+  .drag-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .drag-row.dragging { opacity: 0.55; }
+  .drag-row.drop-target .card { border-color: var(--accent); }
+  .grip {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: grab;
+    touch-action: none;
+    padding: 0.65rem 0.25rem;
+    display: grid;
+    place-items: center;
+  }
+  .grip:active { cursor: grabbing; }
+  .check-circle {
+    width: 1.8rem;
+    height: 1.8rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1.5px solid rgba(157, 191, 168, 0.65);
+    background: transparent;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--sage);
+    transition: background 0.16s ease, transform 0.12s ease;
+  }
+  .check-circle:hover { background: var(--sage-soft); }
+  .check-circle.done { background: var(--sage-soft); border-color: var(--sage); }
+
+  .progress-track {
+    margin-top: 0.75rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--sage);
+    transition: width 0.28s ease;
+  }
+
+  .chevron-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: grid;
+    place-items: center;
+    transition: transform 0.2s ease, color 0.15s ease;
+  }
+  .chevron-btn:hover { color: var(--ink); }
+  .chevron-btn.open { transform: rotate(180deg); }
+
+  .text-link-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.2rem 0;
+    font-size: 0.875rem;
+    transition: color 0.15s ease;
+  }
+  .text-link-btn:hover { color: var(--accent); }
+
+  /* Details / Summaries */
+  details.panel {
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 0.9rem 1rem;
+  }
+  details.panel > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.plain > summary {
+    cursor: pointer;
+    color: var(--muted);
+    padding: 0.25rem 0;
+  }
+
+  /* Idea tags */
+  .idea-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+  }
+  .meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .shot-img {
+    max-width: 100%;
+    border-radius: 0.75rem;
+    display: block;
+    margin-top: 0.5rem;
+    border: 1px solid var(--border);
+  }
+
+  /* Alerts / Reminders */
+  .reminder-box {
+    margin-bottom: 0.75rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(155, 168, 232, 0.45);
+    background: var(--card);
+    padding: 1rem;
+  }
+  .alert-box {
+    margin-bottom: 1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(217, 138, 138, 0.4);
+    background: var(--card);
+    padding: 1rem;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 2.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 1.25rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .footer-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem;
+    transition: color 0.15s ease;
+  }
+  .footer-btn:hover { color: var(--ink); }
+
+  /* Roulette */
+  .roulette-grid {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .roulette-grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      column-gap: 2rem;
+    }
+  }
+  .wheel-card {
+    border-radius: 1.25rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 1.5rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.15rem;
+  }
+  .wheel-stage {
+    position: relative;
+    width: min(100%, 336px);
+    aspect-ratio: 1 / 1;
+    display: grid;
+    place-items: center;
+  }
+  @media (max-width: 380px) {
+    .wheel-stage { width: min(100%, 284px); }
+    .wheel-card { padding: 1.25rem 0.9rem; }
+  }
+  .wheel-pointer {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 22px solid var(--ink);
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+    transition: transform 0.1s ease;
+  }
+  .wheel-pointer.tick {
+    transform: translateX(-50%) rotate(-12deg);
+  }
+  .wheel-canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    display: block;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 0 6px #222631;
+  }
+  .wheel-center-btn {
+    position: absolute;
+    width: 78px;
+    height: 78px;
+    padding: 0;
+    border-radius: 999px;
+    border: 3px solid var(--bg);
+    background: #232734;
+    color: var(--ink);
+    font-size: 0.74rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    z-index: 3;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    transition: transform 0.14s ease, background 0.18s ease, opacity 0.18s ease;
+    display: grid;
+    place-items: center;
+  }
+  @media (max-width: 380px) {
+    .wheel-center-btn { width: 68px; height: 68px; font-size: 0.68rem; }
+  }
+  .wheel-center-btn:hover:not(:disabled) { background: #2D3243; transform: scale(1.04); }
+  .wheel-center-btn:active:not(:disabled) { transform: scale(0.95); }
+  .wheel-center-btn:disabled { opacity: 0.45; cursor: default; }
+
+  .winner-box {
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid rgba(157, 191, 168, 0.48);
+    background: linear-gradient(135deg, rgba(157, 191, 168, 0.12), rgba(155, 168, 232, 0.1));
+    padding: 1.1rem;
+    text-align: center;
+    animation: popIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .winner-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--sage);
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+  }
+  .winner-title {
+    font-size: 1.3rem;
+    font-weight: 650;
+    word-break: break-word;
+    margin: 0 0 0.85rem;
+  }
+
+  .roulette-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 0.9rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 0.45rem 0.55rem 0.45rem 0.75rem;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .roulette-item .btn-ghost {
+    flex-shrink: 0;
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.6rem;
+  }
+  .roulette-item.winner {
+    border-color: rgba(157, 191, 168, 0.6);
+    background: rgba(157, 191, 168, 0.09);
+  }
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .roulette-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0.25rem 0;
+    outline: none;
+    font-size: 0.98rem;
+  }
+  .roulette-input:focus { color: #fff; }
+
+  .empty-state {
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+
+  @media (pointer: coarse) {
+    button, select, summary, label:has(input[type="checkbox"]) { min-height: 2.75rem; }
+    summary { line-height: 1.4; }
+    .nav-btn { min-height: 3.1rem; }
+    .check-circle { width: 2.2rem; height: 2.2rem; min-height: 2.2rem; }
+    .wheel-center-btn { min-height: 0; }
+    .chevron-btn, .text-link-btn, .footer-btn { min-height: 2.25rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <main id="main" class="main">
+    <h1 id="pageTitle" class="page-title">Сегодня</h1>
+    <div id="storageAlert"></div>
+    <div id="remindersRoot"></div>
+    <div id="viewRoot"></div>
+    <footer id="footerRoot" class="footer"></footer>
+  </main>
+
+  <nav class="nav" aria-label="Навигация">
+    <p class="nav-brand">
+      <svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="24" fill="none" stroke="#9BA8E8" stroke-width="10"/>
+        <circle cx="72" cy="24" r="9" fill="#9DBFA8"/>
+      </svg>
+      <span>Offload</span>
+    </p>
+    <div id="navList" class="nav-list"></div>
+  </nav>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Constants & Storage Keys ---------- */
+  const TASKS_KEY = 'offload.v1';
+  const ROUTINE_KEY = 'offload.routine';
+  const ROULETTE_KEY = 'offload.roulette';
+  const ANCHORS = ['Поесть', 'Вода', 'Перерыв', 'Сон'];
+  const TAGS = ['Работа', 'Пет-проекты', 'Личное'];
+  const TIMES = ['15 мин', '30 мин', '1 ч', '2+ ч'];
+  const KINDS = ['Улучшение', 'Фикс', 'Фича'];
+  const WHEEL_COLORS = [
+    '#5E6BA8', '#6B8F78', '#78689E', '#5D7D8C',
+    '#917C6E', '#5F758E', '#839165', '#8C6B82'
+  ];
+
+  const TABS = [
+    { id: 'today', label: 'Сегодня' },
+    { id: 'roulette', label: 'Рулетка' },
+    { id: 'dump', label: 'Выгрузка' },
+    { id: 'review', label: 'Разбор' },
+    { id: 'projects', label: 'Проекты' },
+    { id: 'backlog', label: 'Бэклог' }
+  ];
+
+  /* ---------- Icons (inline SVG) ---------- */
+  const ICONS = {
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    roulette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.64 5.64l4.8 4.8M13.56 13.56l4.8 4.8M18.36 5.64l-4.8 4.8M10.44 13.56l-4.8 4.8"/></svg>',
+    dump: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    review: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>',
+    projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>',
+    backlog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+    check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    chevron: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    grip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>',
+    battery: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M6 10v4"/></svg>',
+    undo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
+    trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    download: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+    upload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+    bell: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    reset: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+    x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    shuffle: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4"/></svg>',
+    sunrise: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg>'
+  };
+
+  /* ---------- Utilities ---------- */
+  const dayKey = (shift = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + shift);
+    return d.toLocaleDateString('sv');
+  };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const localTime = (min = 0) =>
+    new Date(Date.now() + min * 60000).toLocaleString('sv').slice(0, 16).replace(' ', 'T');
+
+  const isTask = (t) =>
+    !!t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.note === 'string' &&
+    [t.project, t.kind, t.prompt, t.tag, t.time, t.day, t.remind, t.shot]
+      .every(v => v === undefined || typeof v === 'string') &&
+    ['inbox', 'today', 'later', 'done'].includes(t.status);
+
+  const isRoutine = (r) =>
+    !!r && typeof r.day === 'string' && Array.isArray(r.checked) &&
+    !!r.lists && Object.values(r.lists).every(l => Array.isArray(l) && l.every(x => typeof x === 'string'));
+
+  const isRoulette = (r) =>
+    !!r && Array.isArray(r.items) && r.items.every(x => typeof x === 'string') &&
+    Array.isArray(r.history) && r.history.every(x => typeof x === 'string');
+
+  const demoTasks = () => [
+    { id: uid(), title: 'Открой меня: запиши, где остановился', status: 'today', day: dayKey(), note: '' },
+    { id: uid(), title: 'Идея: тёмная обложка для портфолио', status: 'inbox', note: '' }
+  ];
+
+  const freshRoutine = () => ({
+    day: dayKey(),
+    checked: [],
+    lists: {
+      'Утро': ['Стакан воды', 'Разобрать записи'],
+      'Старт работы': ['Прочитать «где остановился»', 'Убрать лишние вкладки'],
+      'Конец дня': ['Выгрузить мысли', 'Записать следующий шаг']
+    }
+  });
+
+  const freshRoulette = () => ({
+    items: [],
+    history: []
+  });
+
+  const statusName = (t) =>
+    t.status === 'done' ? 'Готово' : t.status === 'today' ? 'В работе' : 'Идея';
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  async function shrinkImage(file) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 900 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * k;
+    c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.7);
+  }
+
+  function vibrate(pattern) {
+    try { navigator.vibrate?.(pattern); } catch {}
+  }
+
+  /* ---------- Load / Save State ---------- */
+  function loadTasks() {
+    const raw = localStorage.getItem(TASKS_KEY);
+    if (raw === null) return demoTasks();
+    try {
+      const d = JSON.parse(raw);
+      if (Array.isArray(d)) return d.filter(isTask);
+    } catch {}
+    try { localStorage.setItem(TASKS_KEY + '.broken', raw); } catch {}
+    return [];
+  }
+
+  function loadRoutine() {
+    try {
+      const r = JSON.parse(localStorage.getItem(ROUTINE_KEY) ?? '');
+      if (isRoutine(r)) return r;
+    } catch {}
+    return freshRoutine();
+  }
+
+  function loadRoulette() {
+    try {
+      const r = JSON.parse(localStorage.getItem(ROULETTE_KEY) ?? '');
+      if (isRoulette(r)) return r;
+    } catch {}
+    return freshRoulette();
+  }
+
+  const state = {
+    tab: 'today',
+    tasks: loadTasks(),
+    routine: loadRoutine(),
+    roulette: loadRoulette(),
+    storageFailed: false,
+    // UI state
+    tired: false,
+    openTodayNotes: new Set(),
+    openIdeas: new Set(),
+    editingRoutine: '',
+    confirmDelete: '',
+    copyMsg: {},
+    pickedProject: '',
+    newProjectName: '',
+    newProjectTitle: '',
+    dumpText: '',
+    backlogTitle: '',
+    filters: { status: '', tag: '', time: '', energy: '' },
+    notifPerm: 'Notification' in window ? Notification.permission : 'denied',
+    sentReminders: new Set(),
+    // Roulette UI state
+    rouletteDraft: '',
+    wheelAngle: 0,
+    spinning: false,
+    winnerIndex: -1,
+    winnerText: '',
+    lastTickIndex: -1,
+    dragId: null
+  };
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(TASKS_KEY, JSON.stringify(state.tasks));
+      state.storageFailed = false;
+    } catch {
+      state.storageFailed = true;
+    }
+  }
+  function saveRoutine() {
+    try { localStorage.setItem(ROUTINE_KEY, JSON.stringify(state.routine)); } catch {}
+  }
+  function saveRoulette() {
+    try { localStorage.setItem(ROULETTE_KEY, JSON.stringify(state.roulette)); } catch {}
+  }
+
+  function routineChecked() {
+    return state.routine.day === dayKey() ? state.routine.checked : [];
+  }
+
+  function addTask(title, extra = {}) {
+    state.tasks = [{ id: uid(), title, status: 'inbox', note: '', ...extra }, ...state.tasks];
+    saveTasks();
+  }
+  function updateTask(id, patch) {
+    state.tasks = state.tasks.map(x => x.id === id ? { ...x, ...patch } : x);
+    saveTasks();
+  }
+  function removeTask(id) {
+    state.tasks = state.tasks.filter(x => x.id !== id);
+    saveTasks();
+  }
+  function toggleRoutine(k) {
+    const cur = routineChecked();
+    state.routine = {
+      ...state.routine,
+      day: dayKey(),
+      checked: cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]
+    };
+    saveRoutine();
+  }
+
+  function todayFocusTasks() {
+    const today = dayKey();
+    return state.tasks.filter(t => t.status === 'today' && (t.day ?? today) <= today);
+  }
+
+  /* ---------- DOM References ---------- */
+  const mainEl = document.getElementById('main');
+  const pageTitleEl = document.getElementById('pageTitle');
+  const storageAlertEl = document.getElementById('storageAlert');
+  const remindersRootEl = document.getElementById('remindersRoot');
+  const viewRootEl = document.getElementById('viewRoot');
+  const footerRootEl = document.getElementById('footerRoot');
+  const navListEl = document.getElementById('navList');
+
+  /* ---------- Render Helpers ---------- */
+  function renderNav() {
+    navListEl.innerHTML = TABS.map(t => `
+      <button type="button" class="nav-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
+        ${ICONS[t.id]}
+        <span class="label">${t.label}</span>
+      </button>
+    `).join('');
+  }
+
+  function renderStorageAlert() {
+    storageAlertEl.innerHTML = state.storageFailed
+      ? '<p role="alert" class="alert-box">Не удалось сохранить: память браузера заполнена или закрыта. Сделай экспорт.</p>'
+      : '';
+  }
+
+  function renderReminders() {
+    const now = localTime();
+    const due = state.tasks.filter(t => t.remind && t.remind <= now && t.status !== 'done');
+    if ('Notification' in window && Notification.permission === 'granted') {
+      due.forEach(t => {
+        const key = t.id + t.remind;
+        if (state.sentReminders.has(key)) return;
+        state.sentReminders.add(key);
+        try {
+          new Notification('Offload', { body: t.title, tag: key });
+        } catch {}
+      });
+    }
+    remindersRootEl.innerHTML = due.map(t => `
+      <div role="status" class="reminder-box">
+        <p class="mb-2 break" style="margin-top:0">Напоминание: ${esc(t.title)}</p>
+        <div class="row-wrap">
+          <button type="button" class="btn" data-remind-snooze="${esc(t.id)}" data-min="60">Через 1 ч</button>
+          <button type="button" class="btn" data-remind-snooze="${esc(t.id)}" data-min="1440">Завтра</button>
+          <button type="button" class="btn" data-remind-clear="${esc(t.id)}">Убрать</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderFooter() {
+    footerRootEl.innerHTML = `
+      <button type="button" class="footer-btn" id="btnExport">${ICONS.download}<span>Экспорт</span></button>
+      <label class="footer-btn">${ICONS.upload}<span>Импорт</span>
+        <input id="inputImport" type="file" accept=".json,application/json" hidden>
+      </label>
+      ${state.notifPerm === 'default'
+        ? `<button type="button" class="footer-btn" id="btnNotif">${ICONS.bell}<span>Включить уведомления</span></button>`
+        : ''}
+      <button type="button" class="footer-btn" id="btnReset">${ICONS.reset}<span>Сброс</span></button>
+    `;
+  }
+
+  /* ---------- Views ---------- */
+  function renderToday() {
+    const today = dayKey();
+    const all = todayFocusTasks();
+    const active = state.tired ? all.filter(t => t.low || t.time === '15 мин') : all;
+    const shown = active.slice(0, 3);
+    const done = state.tasks.filter(t => t.status === 'done' && t.day === today);
+    const checked = routineChecked();
+    const anchorCount = ANCHORS.filter(a => checked.includes(a)).length;
+
+    const tasksHtml = shown.map(t => {
+      const open = state.openTodayNotes.has(t.id);
+      return `
+        <div class="drag-row" data-task-id="${esc(t.id)}">
+          <button type="button" class="grip" aria-label="Перетащить" data-drag-handle="${esc(t.id)}">${ICONS.grip}</button>
+          <div class="card" style="flex:1">
+            <div class="row-start">
+              <button type="button" class="check-circle" aria-label="Готово" data-done-id="${esc(t.id)}"></button>
+              <span class="spacer break" style="font-size:1.08rem;padding-top:2px">${esc(t.title)}</span>
+              <button type="button" class="chevron-btn ${open ? 'open' : ''}" aria-label="Где остановился" aria-expanded="${open}" data-toggle-note="${esc(t.id)}">${ICONS.chevron}</button>
+            </div>
+            ${!open && t.note ? `<p class="muted small truncate" style="margin:0.35rem 0 0 2.55rem">${esc(t.note)}</p>` : ''}
+            ${open ? `
+              <textarea class="field mt-3" rows="3" placeholder="Где остановился, ссылка, следующий микро-шаг" data-note-input="${esc(t.id)}">${esc(t.note)}</textarea>
+            ` : ''}
+            <button type="button" class="text-link-btn" style="margin:0.45rem 0 0 2.55rem" data-tomorrow-id="${esc(t.id)}">Перенести на завтра</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const anchorsHtml = `
+      <section class="card mb-4">
+        <div class="row-wrap" style="justify-content:space-between">
+          ${ANCHORS.map(a => `
+            <label class="row small" style="cursor:pointer;gap:0.4rem">
+              <input type="checkbox" ${checked.includes(a) ? 'checked' : ''} data-anchor="${esc(a)}">
+              <span>${esc(a)}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${(anchorCount / ANCHORS.length) * 100}%"></div>
+        </div>
+      </section>
+    `;
+
+    const checklistsHtml = `
+      <section class="stack-sm">
+        ${Object.entries(state.routine.lists).map(([name, items]) => {
+          const isEdit = state.editingRoutine === name;
+          const cnt = items.filter(i => checked.includes(name + i)).length;
+          return `
+            <details class="panel" ${isEdit ? 'open' : ''} data-checklist-name="${esc(name)}">
+              <summary>
+                <span>${esc(name)}</span>
+                <span class="muted small">${cnt}/${items.length}</span>
+              </summary>
+              ${isEdit ? `
+                <textarea class="field mt-3" rows="4" aria-label="Пункты, по одному в строке" data-edit-routine-text="${esc(name)}">${esc(items.join('\n'))}</textarea>
+              ` : `
+                <div class="stack-sm mt-3">
+                  ${items.map(i => `
+                    <label class="row" style="cursor:pointer;gap:0.55rem">
+                      <input type="checkbox" ${checked.includes(name + i) ? 'checked' : ''} data-routine-item="${esc(name + i)}">
+                      <span>${esc(i)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              `}
+              <button type="button" class="text-link-btn mt-2" data-edit-routine-btn="${esc(name)}">${isEdit ? 'Сохранить' : 'Изменить пункты'}</button>
+            </details>
+          `;
+        }).join('')}
+      </section>
+    `;
+
+    viewRootEl.innerHTML = `
+      <div class="today-grid">
+        <div class="today-side">${anchorsHtml}</div>
+        <div class="today-main">
+          <div class="row-wrap mb-4">
+            <button type="button" class="btn ${state.tired ? 'btn-active' : ''}" id="btnTired" aria-pressed="${state.tired}">
+              ${ICONS.battery}
+              <span>${state.tired ? 'Показать все дела' : 'Нет сил'}</span>
+            </button>
+            ${all.length >= 2 ? `
+              <button type="button" class="btn" id="btnSendTodayToRoulette">
+                ${ICONS.roulette.replace('<svg ', '<svg width="16" height="16" ')}
+                <span>В рулетку</span>
+              </button>
+            ` : ''}
+          </div>
+          ${state.tired && all.length > active.length ? '<p class="muted small mb-3" style="margin-top:0">Сложное скрыто. Оно подождёт.</p>' : ''}
+          <div class="stack" id="todayList">${tasksHtml}</div>
+          ${active.length > 3 ? `<p class="muted small mt-3">Ещё ${active.length - 3} подождут своей очереди.</p>` : ''}
+          ${!all.length ? `
+            <div class="empty-state">
+              <p class="muted mb-4">${done.length ? 'На сегодня всё. Можно отдыхать.' : 'Фокус пуст. Выбери до трёх дел.'}</p>
+              <button type="button" class="btn" id="btnGoReview">${ICONS.sunrise}<span>Разобрать записи</span></button>
+            </div>
+          ` : ''}
+          ${done.length > 0 ? `
+            <ul class="stack-sm mt-6" style="list-style:none;padding:0;opacity:0.65">
+              ${done.map(t => `
+                <li class="row">
+                  <span style="color:var(--sage);display:grid">${ICONS.check}</span>
+                  <span class="spacer strike break">${esc(t.title)}</span>
+                  <button type="button" class="btn-ghost" aria-label="Вернуть" data-undo-id="${esc(t.id)}">${ICONS.undo}</button>
+                </li>
+              `).join('')}
+            </ul>
+          ` : ''}
+        </div>
+        <div class="today-side">${checklistsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderRoulette() {
+    const items = state.roulette.items;
+    const canSpin = items.length >= 2 && !state.spinning;
+    const todayTasks = todayFocusTasks();
+    const todayFull = todayTasks.length >= 3;
+    const winnerInToday = state.winnerText && todayTasks.some(t => t.title.toLowerCase() === state.winnerText.toLowerCase());
+
+    const listHtml = items.map((text, idx) => {
+      const isWinner = idx === state.winnerIndex && !state.spinning;
+      const color = WHEEL_COLORS[idx % WHEEL_COLORS.length];
+      return `
+        <div class="roulette-item ${isWinner ? 'winner' : ''}">
+          <span class="color-dot" style="background:${color}"></span>
+          <input class="roulette-input" type="text" value="${esc(text)}" placeholder="Дело ${idx + 1}"
+            data-roulette-edit="${idx}" ${state.spinning ? 'disabled' : ''} aria-label="Вариант ${idx + 1}">
+          <button type="button" class="btn-ghost" aria-label="Убрать вариант" data-roulette-del="${idx}" ${state.spinning ? 'disabled' : ''}>
+            ${ICONS.x}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    const winnerBoxHtml = state.winnerText && !state.spinning ? `
+      <div class="winner-box" role="status">
+        <div class="winner-label">Выпало — делай это</div>
+        <p class="winner-title">${esc(state.winnerText)}</p>
+        <div class="row-wrap" style="justify-content:center">
+          <button type="button" class="btn btn-primary" id="btnSpinAgain" ${items.length < 2 ? 'disabled' : ''}>
+            ${ICONS.shuffle}<span>Крутить ещё</span>
+          </button>
+          ${!winnerInToday ? `
+            <button type="button" class="btn btn-sage" id="btnWinnerToFocus" ${todayFull ? 'disabled' : ''}>
+              ${todayFull ? 'В фокусе уже 3' : 'В фокус сегодня'}
+            </button>
+          ` : '<span class="small" style="color:var(--sage);padding:0 0.4rem">Уже в фокусе</span>'}
+          ${state.winnerIndex >= 0 ? `
+            <button type="button" class="btn" id="btnRemoveWinner">Убрать из колеса</button>
+          ` : ''}
+        </div>
+      </div>
+    ` : '';
+
+    const historyHtml = state.roulette.history.length > 0 ? `
+      <details class="plain mt-4">
+        <summary class="small">Недавно выпадало: ${state.roulette.history.length}</summary>
+        <div class="stack-sm mt-2">
+          ${state.roulette.history.map(h => `<div class="muted small break">• ${esc(h)}</div>`).join('')}
+        </div>
+      </details>
+    ` : '';
+
+    viewRootEl.innerHTML = `
+      <div class="roulette-grid">
+        <section class="wheel-card">
+          <div class="wheel-stage">
+            <div class="wheel-pointer" id="wheelPointer"></div>
+            <canvas id="wheelCanvas" class="wheel-canvas" width="680" height="680" aria-label="Колесо выбора дела"></canvas>
+            <button type="button" class="wheel-center-btn" id="btnWheelCenter" ${canSpin ? '' : 'disabled'}>
+              ${state.spinning ? '···' : 'Крутить'}
+            </button>
+          </div>
+          ${winnerBoxHtml || `
+            <p class="muted small" style="margin:0;text-align:center">
+              ${items.length === 0 ? 'Впиши 2 или больше дел — и крути, чтобы не тратить силы на выбор.'
+                : items.length === 1 ? 'Добавь ещё хотя бы одно дело, чтобы крутить.'
+                : state.spinning ? 'Выбираем...' : 'Готово к запуску. Выпадет — просто начинай.'}
+            </p>
+          `}
+          <button type="button" class="btn btn-primary btn-full" id="btnSpinWheel" ${canSpin ? '' : 'disabled'}>
+            ${ICONS.shuffle}
+            <span>${state.spinning ? 'Крутится...' : 'Крутить рулетку'}</span>
+          </button>
+        </section>
+
+        <section>
+          <div class="row" style="gap:0.5rem">
+            <input id="rouletteAddInput" class="field" style="flex:1;min-width:0" type="text" placeholder="Дело или несколько через запятую" ${state.spinning ? 'disabled' : ''}>
+            <button type="button" class="btn" id="btnRouletteAdd" style="flex-shrink:0;width:3.1rem;height:3.1rem;padding:0" aria-label="Добавить" ${state.spinning ? 'disabled' : ''}>
+              ${ICONS.plus}
+            </button>
+          </div>
+          <div class="row-wrap mt-3">
+            ${todayTasks.length > 0 ? `
+              <button type="button" class="btn" id="btnImportToday" ${state.spinning ? 'disabled' : ''}>
+                Взять из «Сегодня» (${todayTasks.length})
+              </button>
+            ` : ''}
+            ${items.length > 0 ? `
+              <button type="button" class="btn-ghost small ml-auto" id="btnClearRoulette" ${state.spinning ? 'disabled' : ''}>
+                Очистить
+              </button>
+            ` : ''}
+          </div>
+          <div class="stack-sm mt-4" id="rouletteList">${listHtml}</div>
+          ${items.length === 0 ? `
+            <div class="card mt-3 muted small" style="border-style:dashed;text-align:center;line-height:1.6">
+              Не знаешь, с какого дела начать?<br>
+              Впиши сюда 3 варианта — например, «Разобрать почту», «Починить кнопку», «Сделать зарядку» — и доверь первый шаг рулетке.
+            </div>
+          ` : ''}
+          ${historyHtml}
+        </section>
+      </div>
+    `;
+
+    drawWheel();
+  }
+
+  function renderDump() {
+    const inbox = state.tasks.filter(t => t.status === 'inbox');
+    viewRootEl.innerHTML = `
+      <textarea id="dumpInput" class="field" rows="3" placeholder="Что крутится в голове?" enterkeyhint="send" style="font-size:1.1rem">${esc(state.dumpText)}</textarea>
+      <button type="button" class="btn btn-full mt-2" id="btnDumpSave">Сохранить</button>
+      <ul class="stack-sm mt-6" style="list-style:none;padding:0">
+        ${inbox.map(t => `<li class="card break">${esc(t.title)}</li>`).join('')}
+      </ul>
+    `;
+  }
+
+  function renderReview() {
+    const today = dayKey();
+    const count = todayFocusTasks().length;
+    const full = count >= 3;
+    const inbox = state.tasks.filter(t => t.status === 'inbox');
+    const later = state.tasks.filter(t => t.status === 'later');
+
+    const row = (t) => `
+      <li class="card">
+        <p class="break" style="margin:0 0 0.75rem">${esc(t.title)}</p>
+        <div class="row-wrap">
+          <button type="button" class="btn" ${full ? 'disabled' : ''} data-review-today="${esc(t.id)}">Сегодня</button>
+          ${t.status === 'inbox' ? `<button type="button" class="btn" data-review-later="${esc(t.id)}">Потом</button>` : ''}
+          <button type="button" class="btn ml-auto" aria-label="Удалить" data-del-confirm="${esc(t.id)}">
+            ${state.confirmDelete === t.id ? 'Точно удалить?' : ICONS.trash}
+          </button>
+        </div>
+      </li>
+    `;
+
+    viewRootEl.innerHTML = `
+      <p class="muted mb-4" style="margin-top:0">${full ? 'В фокусе уже три дела, этого достаточно.' : `В фокусе ${count} из 3.`}</p>
+      <ul class="cards-grid" style="list-style:none;padding:0">${inbox.map(row).join('')}</ul>
+      ${!inbox.length ? '<p class="muted">Неразобранного нет.</p>' : ''}
+      ${later.length > 0 ? `
+        <details class="plain mt-6">
+          <summary>Отложено: ${later.length}</summary>
+          <ul class="cards-grid mt-3" style="list-style:none;padding:0">${later.map(row).join('')}</ul>
+        </details>
+      ` : ''}
+    `;
+  }
+
+  function selectHtml(label, value, options, attr) {
+    return `
+      <select class="select" aria-label="${esc(label)}" ${attr}>
+        <option value="">${esc(label)}</option>
+        ${options.map(o => `<option value="${esc(o)}" ${value === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select>
+    `;
+  }
+
+  function renderIdeaCard(t) {
+    const open = state.openIdeas.has(t.id);
+    const full = todayFocusTasks().length >= 3;
+    const meta = [statusName(t), t.prompt && t.status !== 'done' ? 'Промпт готов' : '', t.kind, t.project, t.tag, t.time]
+      .filter(Boolean);
+    const msg = state.copyMsg[t.id] || '';
+    return `
+      <li class="card">
+        <button type="button" class="idea-toggle" aria-expanded="${open}" data-idea-toggle="${esc(t.id)}">
+          <span class="break" style="display:block">${esc(t.title || 'Без названия')}</span>
+          <span class="meta-line">${meta.map(x => `<span>${esc(x)}</span>`).join('')}</span>
+        </button>
+        ${open ? `
+          <div class="stack-sm mt-3">
+            <input class="field" aria-label="Название" value="${esc(t.title)}" data-idea-field="title" data-id="${esc(t.id)}">
+            <input class="field" aria-label="Проект" placeholder="Проект" list="projectsList" value="${esc(t.project ?? '')}" data-idea-blur="project" data-id="${esc(t.id)}">
+            <div class="row-wrap">
+              ${selectHtml('Тип', t.kind ?? '', KINDS, `data-idea-select="kind" data-id="${esc(t.id)}"`)}
+              ${selectHtml('Категория', t.tag ?? '', TAGS, `data-idea-select="tag" data-id="${esc(t.id)}"`)}
+              ${selectHtml('Время', t.time ?? '', TIMES, `data-idea-select="time" data-id="${esc(t.id)}"`)}
+              <label class="row small" style="cursor:pointer;gap:0.4rem">
+                <input type="checkbox" ${t.low ? 'checked' : ''} data-idea-low="${esc(t.id)}">
+                <span>Мало сил хватит</span>
+              </label>
+            </div>
+            <textarea class="field" rows="4" aria-label="Черновик промпта" placeholder="Черновик промпта" data-idea-field="prompt" data-id="${esc(t.id)}">${esc(t.prompt ?? '')}</textarea>
+            <label class="muted small" style="display:block">
+              <span style="display:block;margin-bottom:0.25rem">Напомнить</span>
+              <input class="field" type="datetime-local" value="${esc(t.remind ?? '')}" data-idea-remind="${esc(t.id)}">
+            </label>
+            ${t.shot ? `<img class="shot-img" src="${t.shot}" alt="Референс">` : ''}
+            <div class="row-wrap">
+              <label class="btn">
+                <span>${t.shot ? 'Заменить снимок' : 'Прикрепить снимок'}</span>
+                <input type="file" accept="image/*" hidden data-idea-shot="${esc(t.id)}">
+              </label>
+              ${t.shot ? `<button type="button" class="btn" data-idea-shot-del="${esc(t.id)}">Убрать снимок</button>` : ''}
+              ${t.prompt ? `<button type="button" class="btn" data-idea-copy="${esc(t.id)}">${ICONS.copy}<span>${esc(msg || 'Копировать промпт')}</span></button>` : ''}
+              ${t.status !== 'today' ? `<button type="button" class="btn" ${full ? 'disabled' : ''} data-idea-status="today" data-id="${esc(t.id)}">${full ? 'В фокусе уже три' : 'В фокус'}</button>` : ''}
+              ${t.status !== 'done' ? `<button type="button" class="btn" data-idea-status="done" data-id="${esc(t.id)}">Готово</button>` : ''}
+              ${(t.status === 'today' || t.status === 'done') ? `<button type="button" class="btn" data-idea-status="later" data-id="${esc(t.id)}">Вернуть в идеи</button>` : ''}
+              <button type="button" class="btn ml-auto" data-del-confirm="${esc(t.id)}">${state.confirmDelete === t.id ? 'Точно удалить?' : 'Удалить'}</button>
+            </div>
+          </div>
+        ` : ''}
+      </li>
+    `;
+  }
+
+  function renderProjects() {
+    const names = [...new Set(state.tasks.map(t => t.project).filter(Boolean))];
+    const project = state.newProjectName.trim() ||
+      (names.includes(state.pickedProject) ? state.pickedProject : names[0]) || '';
+    const items = state.tasks.filter(t => t.project === project);
+    const active = items.filter(t => t.status !== 'done');
+    const done = items.filter(t => t.status === 'done');
+
+    viewRootEl.innerHTML = `
+      <div class="row-wrap mb-4">
+        ${names.map(n => `
+          <button type="button" class="btn ${n === project ? 'btn-active' : ''}" data-pick-project="${esc(n)}">${esc(n)}</button>
+        `).join('')}
+      </div>
+      <datalist id="projectsList">${names.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <input id="newProjectInput" class="field mb-2" placeholder="Новый проект (если нужен)" value="${esc(state.newProjectName)}">
+      <input id="newProjectIdeaInput" class="field" placeholder="${project ? `Идея для «${esc(project)}»` : 'Сначала назови проект'}" value="${esc(state.newProjectTitle)}">
+      <button type="button" class="btn btn-full mt-2" id="btnAddProjectIdea" ${!state.newProjectTitle.trim() || !project ? 'disabled' : ''}>Добавить идею</button>
+      <ul class="cards-grid mt-4" style="list-style:none;padding:0">${active.map(renderIdeaCard).join('')}</ul>
+      ${done.length > 0 ? `
+        <details class="plain mt-6">
+          <summary>Что уже сделано: ${done.length}</summary>
+          <ul class="cards-grid mt-3" style="list-style:none;padding:0">${done.map(renderIdeaCard).join('')}</ul>
+        </details>
+      ` : ''}
+    `;
+  }
+
+  function renderBacklog() {
+    const names = [...new Set(state.tasks.map(t => t.project).filter(Boolean))];
+    const f = state.filters;
+    const list = state.tasks.filter(t =>
+      (!f.status || statusName(t) === f.status) &&
+      (!f.tag || t.tag === f.tag) &&
+      (!f.time || t.time === f.time) &&
+      (!f.energy || !!t.low === (f.energy === 'Мало сил'))
+    );
+
+    viewRootEl.innerHTML = `
+      <datalist id="projectsList">${names.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <input id="backlogAddInput" class="field" placeholder="Новая задача, Enter" value="${esc(state.backlogTitle)}">
+      <button type="button" class="btn btn-full mt-2" id="btnBacklogAdd">Добавить</button>
+      <div class="filters-grid mt-4 mb-4">
+        ${selectHtml('Статус', f.status, ['Идея', 'В работе', 'Готово'], 'data-filter="status"')}
+        ${selectHtml('Категория', f.tag, TAGS, 'data-filter="tag"')}
+        ${selectHtml('Время', f.time, TIMES, 'data-filter="time"')}
+        ${selectHtml('Силы', f.energy, ['Мало сил', 'Обычные'], 'data-filter="energy"')}
+      </div>
+      <ul class="cards-grid" style="list-style:none;padding:0">${list.map(renderIdeaCard).join('')}</ul>
+      ${!list.length ? '<p class="muted">Ничего не найдено. Сними фильтры или добавь задачу.</p>' : ''}
+    `;
+  }
+
+  function render() {
+    const tabMeta = TABS.find(t => t.id === state.tab);
+    pageTitleEl.textContent = tabMeta ? tabMeta.label : 'Offload';
+    mainEl.classList.toggle('narrow', state.tab === 'dump');
+    renderNav();
+    renderStorageAlert();
+    renderReminders();
+    if (state.tab === 'today') renderToday();
+    else if (state.tab === 'roulette') renderRoulette();
+    else if (state.tab === 'dump') renderDump();
+    else if (state.tab === 'review') renderReview();
+    else if (state.tab === 'projects') renderProjects();
+    else renderBacklog();
+    renderFooter();
+  }
+
+  /* ---------- Roulette Wheel Drawing & Physics ---------- */
+  function fitCanvasText(ctx, text, maxWidth) {
+    const clean = (text || '').trim();
+    if (!clean) return '';
+    if (ctx.measureText(clean).width <= maxWidth) return clean;
+    let lo = 0, hi = clean.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const candidate = clean.slice(0, mid) + '…';
+      if (ctx.measureText(candidate).width <= maxWidth) lo = mid;
+      else hi = mid - 1;
+    }
+    return clean.slice(0, Math.max(1, lo)) + '…';
+  }
+
+  function drawWheel() {
+    const canvas = document.getElementById('wheelCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size / 2 - 6;
+
+    ctx.clearRect(0, 0, size, size);
+
+    const items = state.roulette.items;
+    if (items.length === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#191C24';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#8B92A5';
+      ctx.font = '500 32px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Добавь дела', cx, cy - 86);
+      return;
+    }
+
+    const n = items.length;
+    const step = (Math.PI * 2) / n;
+
+    for (let i = 0; i < n; i++) {
+      const start = state.wheelAngle + i * step;
+      const end = start + step;
+      const isWinner = i === state.winnerIndex && !state.spinning;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+      ctx.fill();
+
+      ctx.lineWidth = isWinner ? 6 : 3;
+      ctx.strokeStyle = isWinner ? '#E4E6EB' : '#111318';
+      ctx.stroke();
+
+      // Label (clamped cleanly outside center button)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = '#F4F5F8';
+      const fontSize = n <= 3 ? 30 : n <= 6 ? 26 : n <= 10 ? 22 : 18;
+      ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      ctx.textBaseline = 'middle';
+      if (n === 1) {
+        ctx.textAlign = 'center';
+        ctx.fillText(fitCanvasText(ctx, items[i], r * 1.45), 0, -r * 0.56);
+      } else {
+        ctx.rotate(start + step / 2);
+        ctx.textAlign = 'right';
+        const innerPad = 104; // safe clearance outside center button
+        const outerPad = 30;
+        const maxWidth = Math.max(60, r - innerPad - outerPad);
+        ctx.fillText(fitCanvasText(ctx, items[i], maxWidth), r - outerPad, 0);
+      }
+      ctx.restore();
+    }
+
+    // Subtle outer rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.stroke();
+  }
+
+  function pointerSectorIndex(angle, count) {
+    if (!count) return -1;
+    const step = (Math.PI * 2) / count;
+    // Pointer is at the top (-PI / 2)
+    let norm = (-Math.PI / 2 - angle) % (Math.PI * 2);
+    if (norm < 0) norm += Math.PI * 2;
+    return Math.floor(norm / step) % count;
+  }
+
+  function spinWheel() {
+    const items = state.roulette.items.map(s => s.trim()).filter(Boolean);
+    if (items.length < 2 || state.spinning) return;
+    state.roulette.items = items;
+    saveRoulette();
+    state.spinning = true;
+    state.winnerIndex = -1;
+    state.winnerText = '';
+    state.lastTickIndex = pointerSectorIndex(state.wheelAngle, items.length);
+    render();
+
+    const startAngle = state.wheelAngle;
+    const fullTurns = 6 + Math.floor(Math.random() * 4);
+    const randomOffset = Math.random() * Math.PI * 2;
+    const targetAngle = startAngle + fullTurns * Math.PI * 2 + randomOffset;
+    const duration = 3800;
+    const startTime = performance.now();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function finish() {
+      state.wheelAngle = targetAngle % (Math.PI * 2);
+      const winIdx = pointerSectorIndex(state.wheelAngle, items.length);
+      state.spinning = false;
+      state.winnerIndex = winIdx;
+      state.winnerText = items[winIdx] || '';
+      if (state.winnerText) {
+        state.roulette.history = [state.winnerText, ...state.roulette.history.filter(x => x !== state.winnerText)].slice(0, 8);
+        saveRoulette();
+      }
+      vibrate([25, 45, 30]);
+      render();
+    }
+
+    if (reduced) {
+      finish();
+      return;
+    }
+
+    function frame(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      // Smooth quintic ease-out
+      const ease = 1 - Math.pow(1 - t, 4.2);
+      state.wheelAngle = startAngle + (targetAngle - startAngle) * ease;
+      drawWheel();
+
+      const curIdx = pointerSectorIndex(state.wheelAngle, items.length);
+      if (curIdx !== state.lastTickIndex) {
+        state.lastTickIndex = curIdx;
+        vibrate(8);
+        const ptr = document.getElementById('wheelPointer');
+        if (ptr) {
+          ptr.classList.add('tick');
+          setTimeout(() => ptr.classList.remove('tick'), 70);
+        }
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        finish();
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function addRouletteItemsFromText(raw) {
+    const parts = raw
+      .split(/\n|,+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    state.roulette.items = [...state.roulette.items, ...parts];
+    state.rouletteDraft = '';
+    state.winnerIndex = -1;
+    state.winnerText = '';
+    saveRoulette();
+    render();
+    const input = document.getElementById('rouletteAddInput');
+    if (input) input.focus();
+  }
+
+  /* ---------- Event Delegation ---------- */
+  navListEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn || state.spinning) return;
+    state.tab = btn.dataset.tab;
+    state.confirmDelete = '';
+    render();
+  });
+
+  remindersRootEl.addEventListener('click', e => {
+    const snooze = e.target.closest('[data-remind-snooze]');
+    if (snooze) {
+      updateTask(snooze.dataset.remindSnooze, { remind: localTime(Number(snooze.dataset.min)) });
+      renderReminders();
+      return;
+    }
+    const clear = e.target.closest('[data-remind-clear]');
+    if (clear) {
+      updateTask(clear.dataset.remindClear, { remind: undefined });
+      renderReminders();
+    }
+  });
+
+  viewRootEl.addEventListener('click', async e => {
+    const t = e.target;
+
+    // Today controls
+    if (t.closest('#btnTired')) {
+      state.tired = !state.tired;
+      render();
+      return;
+    }
+    if (t.closest('#btnGoReview')) {
+      state.tab = 'review';
+      render();
+      return;
+    }
+    if (t.closest('#btnSendTodayToRoulette')) {
+      state.roulette.items = todayFocusTasks().map(x => x.title);
+      state.winnerIndex = -1;
+      state.winnerText = '';
+      saveRoulette();
+      state.tab = 'roulette';
+      render();
+      return;
+    }
+    const doneBtn = t.closest('[data-done-id]');
+    if (doneBtn) {
+      updateTask(doneBtn.dataset.doneId, { status: 'done', day: dayKey() });
+      vibrate(30);
+      render();
+      return;
+    }
+    const undoBtn = t.closest('[data-undo-id]');
+    if (undoBtn) {
+      updateTask(undoBtn.dataset.undoId, { status: 'today' });
+      render();
+      return;
+    }
+    const noteBtn = t.closest('[data-toggle-note]');
+    if (noteBtn) {
+      const id = noteBtn.dataset.toggleNote;
+      if (state.openTodayNotes.has(id)) state.openTodayNotes.delete(id);
+      else state.openTodayNotes.add(id);
+      render();
+      return;
+    }
+    const tomBtn = t.closest('[data-tomorrow-id]');
+    if (tomBtn) {
+      updateTask(tomBtn.dataset.tomorrowId, { day: dayKey(1) });
+      render();
+      return;
+    }
+    const editRoutineBtn = t.closest('[data-edit-routine-btn]');
+    if (editRoutineBtn) {
+      const name = editRoutineBtn.dataset.editRoutineBtn;
+      if (state.editingRoutine === name) {
+        const ta = viewRootEl.querySelector(`[data-edit-routine-text="${CSS.escape(name)}"]`);
+        if (ta) {
+          const items = [...new Set(ta.value.split('\n').map(x => x.trim()).filter(Boolean))];
+          state.routine = { ...state.routine, lists: { ...state.routine.lists, [name]: items } };
+          saveRoutine();
+        }
+        state.editingRoutine = '';
+      } else {
+        state.editingRoutine = name;
+      }
+      render();
+      return;
+    }
+
+    // Roulette controls
+    if (t.closest('#btnSpinWheel') || t.closest('#btnWheelCenter') || t.closest('#btnSpinAgain')) {
+      spinWheel();
+      return;
+    }
+    if (t.closest('#btnRouletteAdd')) {
+      const input = document.getElementById('rouletteAddInput');
+      if (input) addRouletteItemsFromText(input.value);
+      return;
+    }
+    if (t.closest('#btnImportToday')) {
+      const titles = todayFocusTasks().map(x => x.title);
+      if (titles.length) {
+        state.roulette.items = titles;
+        state.winnerIndex = -1;
+        state.winnerText = '';
+        saveRoulette();
+        render();
+      }
+      return;
+    }
+    if (t.closest('#btnClearRoulette')) {
+      state.roulette.items = [];
+      state.winnerIndex = -1;
+      state.winnerText = '';
+      saveRoulette();
+      render();
+      return;
+    }
+    if (t.closest('#btnRemoveWinner')) {
+      if (state.winnerIndex >= 0) {
+        state.roulette.items = state.roulette.items.filter((_, i) => i !== state.winnerIndex);
+        state.winnerIndex = -1;
+        state.winnerText = '';
+        saveRoulette();
+        render();
+      }
+      return;
+    }
+    if (t.closest('#btnWinnerToFocus')) {
+      if (state.winnerText && todayFocusTasks().length < 3) {
+        addTask(state.winnerText, { status: 'today', day: dayKey() });
+        vibrate(25);
+        render();
+      }
+      return;
+    }
+    const rDel = t.closest('[data-roulette-del]');
+    if (rDel) {
+      const idx = Number(rDel.dataset.rouletteDel);
+      state.roulette.items = state.roulette.items.filter((_, i) => i !== idx);
+      if (idx === state.winnerIndex) { state.winnerIndex = -1; state.winnerText = ''; }
+      else if (idx < state.winnerIndex) state.winnerIndex--;
+      saveRoulette();
+      render();
+      return;
+    }
+
+    // Dump
+    if (t.closest('#btnDumpSave')) {
+      const v = state.dumpText.trim();
+      if (v) {
+        addTask(v);
+        state.dumpText = '';
+        render();
+        document.getElementById('dumpInput')?.focus();
+      }
+      return;
+    }
+
+    // Review
+    const revToday = t.closest('[data-review-today]');
+    if (revToday) {
+      updateTask(revToday.dataset.reviewToday, { status: 'today', day: dayKey() });
+      render();
+      return;
+    }
+    const revLater = t.closest('[data-review-later]');
+    if (revLater) {
+      updateTask(revLater.dataset.reviewLater, { status: 'later' });
+      render();
+      return;
+    }
+
+    // Delete confirm (shared)
+    const delBtn = t.closest('[data-del-confirm]');
+    if (delBtn) {
+      const id = delBtn.dataset.delConfirm;
+      if (state.confirmDelete === id) {
+        removeTask(id);
+        state.confirmDelete = '';
+      } else {
+        state.confirmDelete = id;
+      }
+      render();
+      return;
+    }
+
+    // Projects
+    const pickProj = t.closest('[data-pick-project]');
+    if (pickProj) {
+      state.pickedProject = pickProj.dataset.pickProject;
+      state.newProjectName = '';
+      render();
+      return;
+    }
+    if (t.closest('#btnAddProjectIdea')) {
+      const names = [...new Set(state.tasks.map(x => x.project).filter(Boolean))];
+      const project = state.newProjectName.trim() ||
+        (names.includes(state.pickedProject) ? state.pickedProject : names[0]) || '';
+      const title = state.newProjectTitle.trim();
+      if (project && title) {
+        addTask(title, { project, status: 'later' });
+        state.pickedProject = project;
+        state.newProjectName = '';
+        state.newProjectTitle = '';
+        render();
+      }
+      return;
+    }
+
+    // Backlog
+    if (t.closest('#btnBacklogAdd')) {
+      const v = state.backlogTitle.trim();
+      if (v) {
+        addTask(v, { status: 'later' });
+        state.backlogTitle = '';
+        state.filters = { status: '', tag: '', time: '', energy: '' };
+        render();
+      }
+      return;
+    }
+
+    // Idea cards
+    const ideaToggle = t.closest('[data-idea-toggle]');
+    if (ideaToggle) {
+      const id = ideaToggle.dataset.ideaToggle;
+      if (state.openIdeas.has(id)) state.openIdeas.delete(id);
+      else state.openIdeas.add(id);
+      render();
+      return;
+    }
+    const ideaStatus = t.closest('[data-idea-status]');
+    if (ideaStatus) {
+      const st = ideaStatus.dataset.ideaStatus;
+      const patch = st === 'later' ? { status: 'later' } : { status: st, day: dayKey() };
+      updateTask(ideaStatus.dataset.id, patch);
+      render();
+      return;
+    }
+    const shotDel = t.closest('[data-idea-shot-del]');
+    if (shotDel) {
+      updateTask(shotDel.dataset.ideaShotDel, { shot: undefined });
+      render();
+      return;
+    }
+    const copyBtn = t.closest('[data-idea-copy]');
+    if (copyBtn) {
+      const id = copyBtn.dataset.ideaCopy;
+      const task = state.tasks.find(x => x.id === id);
+      try {
+        await navigator.clipboard.writeText(task?.prompt ?? '');
+        state.copyMsg[id] = 'Скопировано';
+      } catch {
+        state.copyMsg[id] = 'Не вышло, выдели текст вручную';
+      }
+      render();
+      setTimeout(() => { delete state.copyMsg[id]; if (state.tab === 'projects' || state.tab === 'backlog') render(); }, 1800);
+      return;
+    }
+  });
+
+  viewRootEl.addEventListener('input', e => {
+    const t = e.target;
+    if (t.matches('[data-note-input]')) {
+      updateTask(t.dataset.noteInput, { note: t.value });
+    } else if (t.id === 'dumpInput') {
+      state.dumpText = t.value;
+    } else if (t.id === 'backlogAddInput') {
+      state.backlogTitle = t.value;
+    } else if (t.id === 'newProjectInput') {
+      state.newProjectName = t.value;
+      const btn = document.getElementById('btnAddProjectIdea');
+      if (btn) btn.disabled = !state.newProjectTitle.trim() || !state.newProjectName.trim() && !state.tasks.some(x => x.project);
+    } else if (t.id === 'newProjectIdeaInput') {
+      state.newProjectTitle = t.value;
+      const btn = document.getElementById('btnAddProjectIdea');
+      const hasProj = !!state.newProjectName.trim() || state.tasks.some(x => x.project);
+      if (btn) btn.disabled = !state.newProjectTitle.trim() || !hasProj;
+    } else if (t.id === 'rouletteAddInput') {
+      state.rouletteDraft = t.value;
+    } else if (t.matches('[data-roulette-edit]')) {
+      const idx = Number(t.dataset.rouletteEdit);
+      state.roulette.items[idx] = t.value;
+      saveRoulette();
+      drawWheel();
+    } else if (t.matches('[data-idea-field]')) {
+      updateTask(t.dataset.id, { [t.dataset.ideaField]: t.value });
+    } else if (t.matches('[data-idea-remind]')) {
+      updateTask(t.dataset.ideaRemind, { remind: t.value || undefined });
+    }
+  });
+
+  viewRootEl.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.matches('[data-anchor]')) {
+      toggleRoutine(t.dataset.anchor);
+      render();
+    } else if (t.matches('[data-routine-item]')) {
+      toggleRoutine(t.dataset.routineItem);
+      render();
+    } else if (t.matches('[data-filter]')) {
+      state.filters[t.dataset.filter] = t.value;
+      render();
+    } else if (t.matches('[data-idea-select]')) {
+      updateTask(t.dataset.id, { [t.dataset.ideaSelect]: t.value || undefined });
+      render();
+    } else if (t.matches('[data-idea-low]')) {
+      updateTask(t.dataset.ideaLow, { low: t.checked });
+      render();
+    } else if (t.matches('[data-idea-shot]')) {
+      const file = t.files?.[0];
+      t.value = '';
+      if (file) {
+        try {
+          const dataUrl = await shrinkImage(file);
+          updateTask(t.dataset.ideaShot, { shot: dataUrl });
+          render();
+        } catch {
+          alert('Не получилось открыть картинку. Выбери JPG или PNG.');
+        }
+      }
+    }
+  });
+
+  viewRootEl.addEventListener('focusout', e => {
+    const t = e.target;
+    if (t.matches('[data-idea-blur="project"]')) {
+      updateTask(t.dataset.id, { project: t.value.trim() || undefined });
+    } else if (t.matches('[data-del-confirm]') && state.confirmDelete === t.dataset.delConfirm) {
+      setTimeout(() => {
+        if (document.activeElement !== t && state.confirmDelete === t.dataset.delConfirm) {
+          state.confirmDelete = '';
+          render();
+        }
+      }, 150);
+    }
+  });
+
+  viewRootEl.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    const t = e.target;
+    if (t.id === 'dumpInput' && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('btnDumpSave')?.click();
+    } else if (t.id === 'rouletteAddInput' && e.key === 'Enter') {
+      e.preventDefault();
+      addRouletteItemsFromText(t.value);
+    } else if (t.id === 'backlogAddInput' && e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btnBacklogAdd')?.click();
+    } else if (t.id === 'newProjectIdeaInput' && e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btnAddProjectIdea')?.click();
+    }
+  });
+
+  /* ---------- Pointer Drag Reorder in Today ---------- */
+  viewRootEl.addEventListener('pointerdown', e => {
+    const handle = e.target.closest('[data-drag-handle]');
+    if (!handle) return;
+    const row = handle.closest('.drag-row');
+    if (!row) return;
+    e.preventDefault();
+    const dragId = handle.dataset.dragHandle;
+    row.classList.add('dragging');
+    handle.setPointerCapture?.(e.pointerId);
+
+    const onMove = (ev) => {
+      const list = document.getElementById('todayList');
+      if (!list) return;
+      const rows = [...list.querySelectorAll('.drag-row')];
+      rows.forEach(r => r.classList.remove('drop-target'));
+      const over = rows.find(r => {
+        if (r === row) return false;
+        const rect = r.getBoundingClientRect();
+        return ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+      });
+      if (over) {
+        over.classList.add('drop-target');
+        const overId = over.dataset.taskId;
+        const visibleIds = rows.map(r => r.dataset.taskId);
+        const fromIdx = visibleIds.indexOf(dragId);
+        const toIdx = visibleIds.indexOf(overId);
+        if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+          const nextIds = [...visibleIds];
+          nextIds.splice(fromIdx, 1);
+          nextIds.splice(toIdx, 0, dragId);
+          // Reorder inside state.tasks preserving positions of visible subset
+          const nextObjs = nextIds.map(id => state.tasks.find(x => x.id === id)).filter(Boolean);
+          let k = 0;
+          state.tasks = state.tasks.map(x => nextIds.includes(x.id) ? nextObjs[k++] : x);
+          saveTasks();
+          if (fromIdx < toIdx) over.after(row);
+          else over.before(row);
+        }
+      }
+    };
+
+    const onUp = () => {
+      row.classList.remove('dragging');
+      document.querySelectorAll('.drop-target').forEach(r => r.classList.remove('drop-target'));
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+
+  /* ---------- Footer Backup Events ---------- */
+  footerRootEl.addEventListener('click', e => {
+    if (e.target.closest('#btnExport')) {
+      const payload = { tasks: state.tasks, routine: state.routine, roulette: state.roulette };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `offload-${dayKey()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } else if (e.target.closest('#btnNotif')) {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(p => {
+          state.notifPerm = p;
+          renderFooter();
+        });
+      }
+    } else if (e.target.closest('#btnReset')) {
+      if (window.confirm('Удалить все записи и вернуть демо-данные? Отменить нельзя.')) {
+        state.tasks = demoTasks();
+        state.routine = freshRoutine();
+        state.roulette = freshRoulette();
+        state.winnerIndex = -1;
+        state.winnerText = '';
+        saveTasks();
+        saveRoutine();
+        saveRoulette();
+        render();
+      }
+    }
+  });
+
+  footerRootEl.addEventListener('change', async e => {
+    if (e.target.id !== 'inputImport') return;
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const d = JSON.parse(await file.text());
+      const tasks = Array.isArray(d) ? d : d.tasks;
+      if (!Array.isArray(tasks) || !tasks.every(isTask)) throw new Error('invalid');
+      if (!window.confirm(`Заменить текущие записи (${state.tasks.length}) на записи из файла (${tasks.length})?`)) return;
+      state.tasks = tasks;
+      saveTasks();
+      if (d && isRoutine(d.routine)) {
+        state.routine = d.routine;
+        saveRoutine();
+      }
+      if (d && isRoulette(d.roulette)) {
+        state.roulette = d.roulette;
+        state.winnerIndex = -1;
+        state.winnerText = '';
+        saveRoulette();
+      }
+      render();
+    } catch {
+      alert('Это не файл копии Offload. Выбери JSON, сохранённый кнопкой «Экспорт».');
+    }
+  });
+
+  /* ---------- Periodic Reminder Check ---------- */
+  setInterval(renderReminders, 15000);
+
+  /* ---------- Initial Render ---------- */
+  render();
+})();
+</script>
+</body>
+</html>
