@@ -876,6 +876,7 @@
   };
 
   let saveTasksTimer = null;
+  let confirmTimer = null;
   function saveTasks() {
     clearTimeout(saveTasksTimer);
     saveTasksTimer = null;
@@ -1872,11 +1873,19 @@ function wrapLinesSafe(text, maxWidth, maxLines) {
     const delBtn = t.closest('[data-del-confirm]');
     if (delBtn) {
       const id = delBtn.dataset.delConfirm;
+      clearTimeout(confirmTimer);
       if (state.confirmDelete === id) {
         removeTask(id);
         state.confirmDelete = '';
       } else {
         state.confirmDelete = id;
+        // Сбрасываем подтверждение только по таймеру, а не по потере фокуса
+        confirmTimer = setTimeout(() => {
+          if (state.confirmDelete === id) {
+            state.confirmDelete = '';
+            render();
+          }
+        }, 4000);
       }
       render();
       return;
@@ -2030,13 +2039,6 @@ function wrapLinesSafe(text, maxWidth, maxLines) {
     const t = e.target;
     if (t.matches('[data-idea-blur="project"]')) {
       updateTask(t.dataset.id, { project: t.value.trim() || undefined });
-    } else if (t.matches('[data-del-confirm]') && state.confirmDelete === t.dataset.delConfirm) {
-      setTimeout(() => {
-        if (document.activeElement !== t && state.confirmDelete === t.dataset.delConfirm) {
-          state.confirmDelete = '';
-          render();
-        }
-      }, 150);
     }
   });
 
